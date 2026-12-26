@@ -317,3 +317,8 @@ html.day-mode .theme-contact-card > span,
 html.day-mode .theme-contact-card .theme-contact-value {
   color: #12243b;
 }
+
+/* El contorno de los filtros diurnos coincide con el fondo del panel. */
+html.day-mode .theme-catalog-filters :is(h2, h3, label) {
+  -webkit-text-stroke-color: #f8fbff;
+}

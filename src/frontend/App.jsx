@@ -26,6 +26,10 @@ const pageMetadata = {
     title: 'Contacto | Brian Borrajo Otalvaro – Desarrollador Full Stack',
     description: 'Contacta con Brian Borrajo Otalvaro por correo, WhatsApp o teléfono. Consulta también sus perfiles de GitHub y LinkedIn.',
   },
+  '/tienda': {
+    title: 'Store | Brian Borrajo Otalvaro',
+    description: 'Explora las aplicaciones de Brian Borrajo para PC y móvil y consulta sus opciones de descarga.',
+  },
 }
 
 function PageMetadata() {

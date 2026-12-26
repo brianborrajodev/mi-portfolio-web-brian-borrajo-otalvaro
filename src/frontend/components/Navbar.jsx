@@ -51,9 +51,9 @@ function Navbar() {
           </span>
         </button>
 
-        <div id="navbar-links" className="order-last grid w-full min-w-0 grid-cols-3 gap-1 pt-2 font-mono text-[9px] sm:text-[10px] md:order-none md:ml-auto md:mr-7 md:flex md:w-auto md:justify-center md:gap-1.5 md:pt-0 md:text-[11px] lg:mx-0">
+        <div id="navbar-links" className="order-last grid w-full min-w-0 grid-cols-4 gap-1 pt-2 font-mono text-[9px] sm:text-[10px] md:order-none md:ml-auto md:mr-7 md:flex md:w-auto md:justify-center md:gap-1.5 md:pt-0 md:text-[11px] lg:mx-0">
           {routes.map(({ path }) => (
-            <button key={path} type="button" onClick={() => navigate(path)} aria-current={pathname === path ? 'page' : undefined} className={`min-w-0 cursor-pointer whitespace-nowrap border px-1 py-2 text-center text-[8px] hover:bg-[#0b2a4d] sm:px-2 sm:text-[9px] md:flex-none md:px-3 md:text-[11px] ${pathname === path ? 'border-[#65c5ff] bg-[#0b2a4d] text-[#9be0ff]' : 'border-[#287ec0] text-[#65c5ff]'}`}>
+            <button key={path} type="button" onClick={() => navigate(path)} aria-current={pathname === path ? 'page' : undefined} className={`min-h-10 min-w-0 cursor-pointer whitespace-nowrap border px-0.5 py-2 text-center text-[10px] leading-4 hover:bg-[#0b2a4d] sm:px-2 sm:text-[11px] md:min-h-0 md:flex-none md:px-3 md:text-[11px] ${pathname === path ? 'border-[#65c5ff] bg-[#0b2a4d] text-[#9be0ff]' : 'border-[#287ec0] text-[#65c5ff]'}`}>
               {path === '/' ? '/home' : path}
             </button>
           ))}
