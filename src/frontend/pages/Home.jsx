@@ -83,8 +83,15 @@ const destinations = [
     href: '/proyectos',
   },
   {
+    id: 'tienda',
+    number: '02 / DESCUBRIR',
+    title: 'Tienda',
+    description: 'Explora mis aplicaciones para PC y móvil.',
+    href: '/tienda',
+  },
+  {
     id: 'contacto',
-    number: '02 / CONVERSAR',
+    number: '03 / CONVERSAR',
     title: 'Contacto',
     description: '¿Construimos algo juntos?',
     href: '/contacto',
@@ -211,16 +218,16 @@ function Home() {
 
         <div className="mx-4 mb-0 hidden flex-wrap items-center justify-between gap-2 text-[10px] leading-5 tracking-wide text-[#c1cce0] day:text-slate-700 sm:mx-10 sm:mb-3 sm:flex sm:text-xs">
 
-          <p>[ 01 – 02 ]</p>
+          <p>[ 01 – 03 ]</p>
         </div>
 
-        <nav aria-label="Explora el portfolio" className="mx-4 grid w-auto gap-4 sm:mx-10 md:grid-cols-2">
+        <nav aria-label="Explora el portfolio" className="mx-4 grid w-auto gap-4 sm:mx-10 md:grid-cols-3">
           {destinations.map((destination) => (
             <button
               key={destination.number}
               type="button"
               onClick={() => navigate(destination.href)}
-              className="theme-home-card group min-h-[166px] w-full cursor-pointer border border-[#273a58] bg-[#080f20]/95 p-4 text-left transition-colors hover:border-[#287ec0] hover:bg-[#0b2a4d] focus-visible:border-[#287ec0] focus-visible:bg-[#0b2a4d] sm:p-6"
+              className="theme-home-card group flex min-h-[166px] w-full cursor-pointer flex-col items-stretch border border-[#273a58] bg-[#080f20]/95 p-4 text-left transition-colors hover:border-[#287ec0] hover:bg-[#0b2a4d] focus-visible:border-[#287ec0] focus-visible:bg-[#0b2a4d] sm:p-6"
             >
               <div className="flex items-center justify-between text-[10px] leading-5 tracking-wide text-[#9eacc3] day:text-slate-600 sm:text-xs">
                 <span>

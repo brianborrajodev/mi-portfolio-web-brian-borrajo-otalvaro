@@ -1,9 +1,10 @@
 [
   {
     "id": "rebusca-46",
+    "languages": ["JavaScript", "Python"],
     "title": "REBUSCA 46",
     "type": "Plataforma web de pedidos, TPV y CRM",
-    "platform": "web",
+    "platforms": ["web"],
     "image": "proyecto-1.jpeg",
     "codePublic": false,
     "codeUrl": null,
@@ -14,9 +15,10 @@
   },
   {
     "id": "sns-lexdibri",
+    "languages": ["JavaScript", "Python"],
     "title": "SNS LEXDIBRI",
     "type": "Sistema Nacional de Salud",
-    "platform": "web",
+    "platforms": ["web"],
     "image": "proyecto-2.jpeg",
     "codePublic": true,
     "codeUrl": "https://github.com/4GeeksAcademy/SistemaNacionalDeSaludLexdibri",
@@ -27,9 +29,10 @@
   },
   {
     "id": "portfolio-personal",
+    "languages": ["JavaScript", "Python"],
     "title": "Mi portfolio",
     "type": "Portfolio personal",
-    "platform": "web",
+    "platforms": ["web"],
     "image": "proyecto-3.jpeg",
     "codePublic": true,
     "codeUrl": "https://github.com/brianborrajodev/brian-borrajo-page",
@@ -37,5 +40,19 @@
     "alt": "Portfolio personal de Brian con estética arcade, volcanes pixel art y una presentación interactiva.",
     "description": "Portfolio personal de estética arcade que presenta mi perfil, proyectos y métodos de contacto. Incluye navegación entre páginas sin recarga, tema diurno y nocturno, una introducción animada estilo terminal y fichas con sus tecnologías. Desde ellas se puede acceder al código abierto de algunos proyectos y visitar sus versiones desplegadas en producción.",
     "stack": ["JavaScript (React)", "Python (Flask)", "PostgreSQL", "CSS (Tailwind)"]
+  },
+  {
+    "id": "manazia",
+    "languages": ["TypeScript", "Python"],
+    "title": "Manazia",
+    "type": "Videojuego de cartas coleccionables",
+    "platforms": ["web", "desktop", "mobile"],
+    "image": "proyecto-4.png",
+    "codePublic": true,
+    "codeUrl": "https://github.com/brianborrajodev/manazia-card-game-by-brian-borrajo",
+    "deployUrl": "https://manazia.onrender.com/",
+    "alt": "Pantalla de inicio de Manazia con el título y la opción de jugar como invitado.",
+    "description": "Videojuego de cartas coleccionables ambientado en el universo de Black Clover. Los jugadores se enfrentan en duelos de uno contra uno mediante sus mazos, con una dinámica inspirada en juegos como Hearthstone.",
+    "stack": ["TypeScript (React)", "Python (Flask)", "PostgreSQL", "CSS (Tailwind)"]
   }
 ]

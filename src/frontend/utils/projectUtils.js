@@ -1,6 +1,13 @@
-export function filterProjects(projects, platform = 'all') {
-  if (platform === 'all') return projects
-  return projects.filter((project) => project.platform === platform)
+import { normalizeSearch } from './catalogUtils.js'
+
+export function filterProjects(projects, platform = 'all', { language = 'all', code = 'all', search = '' } = {}) {
+  const query = normalizeSearch(search)
+  return projects.filter((project) => (
+    (platform === 'all' || (project.platforms ?? [project.platform]).includes(platform)) &&
+    (language === 'all' || project.languages?.includes(language)) &&
+    (code === 'all' || (code === 'public' && project.codePublic === true) || (code === 'private' && project.codePublic === false)) &&
+    (!query || normalizeSearch(`${project.title ?? ''} ${project.type ?? ''} ${project.description ?? ''}`).includes(query))
+  ))
 }
 
 export function getProjectPreview(description, limit = 120) {

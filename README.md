@@ -21,10 +21,11 @@ Bienvenidos al README de mi portfolio personal . El MVP permite conocerme, explo
 
 ## Funcionalidades (MVP)
 
-El MVP publicado es un portfolio informativo. Permite navegar entre páginas sin recarga, filtrar proyectos, consultar sus fichas y abrir los enlaces de contacto y perfiles. No incluye cuentas de usuario, likes, comentarios ni persistencia del contenido del portfolio en una base de datos.
+El MVP es un portfolio informativo. Permite navegar entre páginas sin recarga, filtrar proyectos, consultar sus fichas, explorar la tienda de aplicaciones y abrir los enlaces de contacto y perfiles. No incluye cuentas de usuario, likes, comentarios ni persistencia del contenido del portfolio en una base de datos.
 
 - [x] Home con diseño arcade y adaptación a móvil y escritorio.
 - [x] Página de proyectos con filtros y fichas en modal.
+- [x] Tienda `/tienda` con filtros por dispositivo y tipo de aplicación y enlaces de descarga.
 - [x] Página de redes profesionales.
 - [x] Página de contacto directo y profesional.
 - [x] Navegación entre páginas sin recarga y cambio entre tema diurno/nocturno.
@@ -35,6 +36,18 @@ El MVP publicado es un portfolio informativo. Permite navegar entre páginas sin
 - [ ] Likes o valoraciones de proyectos por parte de usuarios autenticados.
 - [ ] Comentarios sobre la experiencia de trabajar conmigo y mi forma de programar.
 - [ ] Persistencia de usuarios, likes y comentarios en PostgreSQL, mediante la API Flask.
+
+## Añadir proyectos y aplicaciones
+
+Los proyectos se editan en `src/frontend/data/projects.json` y se normalizan con la clase `Project`. Usa `platforms` con `web`, `desktop` y/o `mobile`, `languages` para los lenguajes filtrables y `stack` para las tecnologías visibles. `codePublic` admite `true`, `false` o `null`. `codeUrl`, `deployUrl` e `image` pueden quedar pendientes con `null`.
+
+Para enlazar «Descargar» con la ficha de la tienda, usa el mismo `id` en el proyecto y en la aplicación. El enlace lleva a `/tienda?app=<id>`.
+
+## Añadir aplicaciones a la tienda
+
+Las fichas se definen en `src/frontend/data/storeApps.js` mediante la clase `StoreApp`, ubicada en `src/frontend/models/StoreApp.js`. Cada instancia incluye `id`, `name`, `type`, `devices`, `logo`, `description`, `price` en euros y `downloadLinks`. El precio predeterminado es 0 €.
+
+Importa el logo desde `src/frontend/assets/`. En `devices` usa `pc`, `mobile` o ambos. En `downloadLinks` indica la URL de descarga de cada dispositivo compatible. `getDownloadOptions()` devuelve las opciones que muestra el modal y los enlaces con valor `null` se muestran como pendientes. Manazia utiliza `manazia-app.jpeg` y sus enlaces de descarga quedan pendientes.
 
 ## Stack tecnológico
 
