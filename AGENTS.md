@@ -19,8 +19,8 @@ Instrucciones para agentes de código que trabajen en este repositorio (OpenCode
 │   └── ADR-*.md         # Decisiones de arquitectura (p. ej. ADR-001)
 ├── public/              # Estáticos de Vite (/icons.svg, /favicon.svg)
 ├── src/
-│   ├── frontend/        # React: App.jsx, main.jsx, assets/, components/, styles/
-│   └── backend/         # Flask: app.py, extensions.py, models/, migrations/, requirements.txt, Dockerfile
+│   ├── frontend/        # React: App.jsx, main.jsx, assets/, components/, context/, hooks/, styles/
+│   └── backend/         # Flask: app.py, auth.py, extensions.py, models/, migrations/, requirements.txt, Dockerfile
 ├── Dockerfile           # Imagen del frontend
 ├── docker-compose.yml
 ├── .env.example
@@ -91,12 +91,14 @@ El stack se arranca con `--watch`: Compose sincroniza `src/frontend/`, `public/`
 - Punto de entrada: `index.html` → `/src/frontend/main.jsx`.
 - Estáticos servidos desde `public/` se referencian con ruta absoluta (`/icons.svg`); los importados desde `src/frontend/assets/` se referencian con `import`.
 - `.env.example` enumera la configuración requerida por Compose, Flask y Vite. Los valores se leen desde `.env` sin fallbacks en Python, Compose ni la configuración de Vite. Vite solo expone al navegador variables `VITE_*`.
+- El estado de autenticación vive en `src/frontend/context/AuthProvider.jsx` y `src/frontend/hooks/useAuth.js`; el acceso desde el navbar se abre en `src/frontend/components/AuthModal.jsx` con OAuth real (sin flujos simulados).
 
 ## 7. Backend
 
 - Aplicación Flask única en `src/backend/app.py`; dependencias en `src/backend/requirements.txt` (Flask, psycopg, SQLAlchemy, Flask-SQLAlchemy y Flask-Migrate entre otras).
-- Endpoints actuales: `GET /health` y `GET /health/db`. CORS se configura con un único origen, `FRONTEND_URL` de `.env`; no existen `CORS_ORIGINS`, `VITE_ORIGINS` ni `VITE_FRONTEND_URL`.
-- Las credenciales OAuth de GitHub y LinkedIn son solo variables de entorno previstas; no implementes flujos falsos ni las hardcodees.
+- Endpoints actuales: `GET /health`, `GET /health/db`, `GET /auth/<github|linkedin>/login`, `GET /auth/<github|linkedin>/callback`, `GET /api/auth/me` y `POST /api/auth/logout`. El flujo OAuth está en `src/backend/auth.py` y usa la tabla `users` para registrar o reutilizar al usuario.
+- CORS se configura con un único origen, `FRONTEND_URL` de `.env`, y `supports_credentials=True`; `BACKEND_URL` construye los `redirect_uri` de OAuth. No existen `CORS_ORIGINS`, `VITE_ORIGINS` ni `VITE_FRONTEND_URL`.
+- Las credenciales OAuth de GitHub y LinkedIn se leen de `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET` de `.env`; nunca las hardcodees ni implementes flujos falsos.
 
 ## 8. Antes de dar por terminada una tarea
 

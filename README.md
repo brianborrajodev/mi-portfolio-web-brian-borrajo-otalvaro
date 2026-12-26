@@ -1,6 +1,6 @@
 #  Portfolio Web de Brian Borrajo Otalvaro
 
-Bienvenidos al README de mi portfolio personal . El MVP permite conocerme, explorar mis proyectos y redes, y encontrar mis datos de contacto. Incluye navegación, filtros y fichas interactivas; todavía no ofrece interacción social (cuentas, likes o comentarios) ni guarda el contenido del portfolio en una base de datos.
+Bienvenidos al README de mi portfolio personal . El MVP permite conocerme, explorar mis proyectos y redes, y encontrar mis datos de contacto. Incluye navegación, filtros, fichas interactivas e inicio de sesión y registro con GitHub y LinkedIn mediante OAuth; todavía no ofrece likes ni comentarios, y el contenido del portfolio no se guarda en la base de datos.
 
 ![Estado](https://img.shields.io/badge/estado-en%20producci%C3%B3n-brightgreen)
 
@@ -21,7 +21,7 @@ Bienvenidos al README de mi portfolio personal . El MVP permite conocerme, explo
 
 ## Funcionalidades (MVP)
 
-El MVP es un portfolio informativo. Permite navegar entre páginas sin recarga, filtrar proyectos, consultar sus fichas, explorar la tienda de aplicaciones y abrir los enlaces de contacto y perfiles. No incluye cuentas de usuario, likes, comentarios ni persistencia del contenido del portfolio en una base de datos.
+El MVP es un portfolio informativo con cuentas de usuario. Permite navegar entre páginas sin recarga, filtrar proyectos, consultar sus fichas, explorar la tienda de aplicaciones, abrir los enlaces de contacto y perfiles, e iniciar sesión o registrarse con GitHub y LinkedIn. Todavía no incluye likes, comentarios ni persistencia del contenido del portfolio en una base de datos.
 
 - [x] Home con diseño arcade y adaptación a móvil y escritorio.
 - [x] Página de proyectos con filtros y fichas en modal.
@@ -29,10 +29,9 @@ El MVP es un portfolio informativo. Permite navegar entre páginas sin recarga, 
 - [x] Página de redes profesionales.
 - [x] Página de contacto directo y profesional.
 - [x] Navegación entre páginas sin recarga y cambio entre tema diurno/nocturno.
+- [x] Inicio de sesión y registro con **LinkedIn** y **GitHub** mediante OAuth, accesible desde el navbar.
 
 ### Funcionalidades planteadas para el futuro
-
-- [ ] Inicio de sesión con **LinkedIn** y **GitHub**.
 - [ ] Likes o valoraciones de proyectos por parte de usuarios autenticados.
 - [ ] Comentarios sobre la experiencia de trabajar conmigo y mi forma de programar.
 - [ ] Persistencia de usuarios, likes y comentarios en PostgreSQL, mediante la API Flask.
@@ -54,11 +53,11 @@ Importa el logo desde `src/frontend/assets/`. En `devices` usa `pc`, `mobile` o 
 | Capa | Tecnología |
 | --- | --- |
 | Frontend | JavaScript, React, Vite |
-| Backend | Python 3.12 y Flask (actualmente solo ofrece endpoints de salud) |
-| Base de datos | PostgreSQL 16 (infraestructura preparada; el MVP no la usa para el contenido del portfolio) |
-| Modelado y migraciones | SQLAlchemy + Flask-SQLAlchemy + Flask-Migrate (base para funcionalidades futuras) |
+| Backend | Python 3.12 y Flask (endpoints de salud y autenticación OAuth) |
+| Base de datos | PostgreSQL 16 (guarda los usuarios de OAuth; el contenido del portfolio sigue en archivos) |
+| Modelado y migraciones | SQLAlchemy + Flask-SQLAlchemy + Flask-Migrate |
 | Entorno de desarrollo | Docker (Docker Compose) |
-| Autenticación | OAuth con LinkedIn y GitHub (planificada; aún no implementada) |
+| Autenticación | OAuth 2.0 con LinkedIn y GitHub, con sesión firmada en Flask |
 
 ## Estructura del proyecto
 
@@ -70,10 +69,11 @@ Importa el logo desde `src/frontend/assets/`. En `devices` usa `pc`, `mobile` o 
 │   └── ADR-*.md     # Decisiones de arquitectura
 ├── public/          # Archivos estáticos de Vite
 ├── src/
-│   ├── frontend/    # React: App.jsx, main.jsx, routes.jsx, assets/, components/, layouts/, pages/, data/, styles/
+│   ├── frontend/    # React: App.jsx, main.jsx, routes.jsx, assets/, components/, context/, hooks/, layouts/, pages/, data/, styles/
 │   └── backend/     # API Flask
 │       ├── Dockerfile
 │       ├── app.py
+│       ├── auth.py        # Flujo OAuth y endpoints de sesión
 │       ├── extensions.py  # SQLAlchemy y Flask-Migrate
 │       ├── models/        # Un .py por tabla (fuente de verdad del esquema)
 │       ├── migrations/    # Revisiones generadas por Flask-Migrate
@@ -150,7 +150,7 @@ docker compose exec db psql -U portfolio -d portfolio
 
 ## Base de datos y migraciones
 
-El backend y el esquema de PostgreSQL están preparados para futuras funciones (usuarios, likes y comentarios), pero **el frontend del MVP publicado no consume la API ni guarda el contenido del portfolio en la base de datos**. Los modelos de SQLAlchemy en `src/backend/models/` son la fuente de verdad del esquema: un archivo `.py` por tabla, todos heredan de `db.Model` y se exportan en `models/__init__.py`. Flask-Migrate (integrado en `src/backend/app.py` mediante `src/backend/extensions.py`) genera y aplica migraciones con `flask db ...`. `docs/database/schema.dbml` y `docs/database/schema.svg` son documentación visual del esquema.
+El backend usa PostgreSQL para guardar los usuarios creados al iniciar sesión con OAuth, pero **el contenido del portfolio (proyectos, aplicaciones) sigue en archivos del frontend**. Los modelos de SQLAlchemy en `src/backend/models/` son la fuente de verdad del esquema: un archivo `.py` por tabla, todos heredan de `db.Model` y se exportan en `models/__init__.py`. Flask-Migrate (integrado en `src/backend/app.py` mediante `src/backend/extensions.py`) genera y aplica migraciones con `flask db ...`. `docs/database/schema.dbml` y `docs/database/schema.svg` son documentación visual del esquema.
 
 > Flask-Migrate usa Alembic internamente: por eso `src/backend/migrations/` contiene un `alembic.ini` y un `env.py` generados por `flask db init`. No se gestionan a mano ni existe un `alembic.ini` en la raíz; las operaciones se hacen siempre con `flask db`.
 
@@ -186,9 +186,23 @@ docker compose run --rm upgrade
 ## Variables de entorno
 
 Las variables de entorno viven en un archivo `.env` en la raíz del proyecto. **Nunca debe subirse al repositorio** (asegúrate de que está en `.gitignore`).
-Todos los valores requeridos por Compose y Flask se leen desde `.env` y no tienen valores de respaldo; copia `.env.example` y completa sus secretos antes de arrancar los servicios. Las credenciales OAuth son marcadores para la futura función de inicio de sesión y actualmente no se utilizan.
+Todos los valores requeridos por Compose y Flask se leen desde `.env` y no tienen valores de respaldo; copia `.env.example` y completa sus secretos antes de arrancar los servicios. Las cuatro credenciales OAuth se usan en el flujo de inicio de sesión y registro: sin ellas, los botones de GitHub y LinkedIn muestran un aviso de configuración pendiente.
 
 `.env.example` está configurado para Docker Compose (`POSTGRES_HOST=db`). Si ejecutas Flask directamente en el host, cambia `POSTGRES_HOST` a `localhost` en tu `.env`.
+
+### Configurar inicio de sesión con GitHub y LinkedIn
+
+1. Crea una OAuth App en [GitHub Developer Settings](https://github.com/settings/developers) y otra en [LinkedIn Developers](https://www.linkedin.com/developers/apps/).
+2. Registra como **callback / redirect URI** las URLs públicas del backend:
+   - `BACKEND_URL/auth/github/callback`
+   - `BACKEND_URL/auth/linkedin/callback`
+   (en local, con `BACKEND_URL=http://localhost:5000`: `http://localhost:5000/auth/github/callback` y `http://localhost:5000/auth/linkedin/callback`).
+3. Copia los `Client ID` y `Client Secret` en `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET` de `.env` y reinicia el backend.
+4. Para LinkedIn solicita los ámbitos `openid profile email` (OpenID Connect). Para GitHub, el flujo pide `read:user user:email` y permite `allow_signup`.
+
+El flujo usa un `state` aleatorio verificado en el callback y una cookie de sesión firmada (`HttpOnly`, `SameSite=Lax`). `FRONTEND_URL` y `VITE_API_URL` deben coincidir con los orígenes reales del frontend y del backend para que las cookies y CORS funcionen.
+
+Endpoints de autenticación: `GET /auth/<github|linkedin>/login?mode=login|register`, `GET /auth/<github|linkedin>/callback`, `GET /api/auth/me` y `POST /api/auth/logout`. Al entrar por primera vez se crea el usuario en `users`; en accesos posteriores se reutiliza y actualiza su perfil.
 
 | Variable | Descripción |
 | --- | --- |
@@ -200,6 +214,7 @@ Todos los valores requeridos por Compose y Flask se leen desde `.env` y no tiene
 | `FLASK_DEBUG` / `FLASK_RUN_HOST` / `FLASK_RUN_PORT` | Modo de depuración y dirección/puerto de Flask |
 | `BACKEND_EXPOSED_PORT` | Puerto del backend expuesto en el host |
 | `FRONTEND_URL` | Único origen permitido por CORS (p. ej. `http://localhost:5173`) |
+| `BACKEND_URL` | URL pública del backend, usada para construir los `redirect_uri` de OAuth |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Credenciales OAuth de GitHub |
 | `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | Credenciales OAuth de LinkedIn |
 | `VITE_HOST` / `VITE_PORT` | Dirección y puerto donde escucha Vite |
