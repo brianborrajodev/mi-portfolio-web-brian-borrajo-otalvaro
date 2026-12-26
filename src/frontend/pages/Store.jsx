@@ -57,7 +57,10 @@ function StoreCard({ app, isOpen, onOpen, onClose }) {
         <span aria-hidden="true" className="mx-auto mt-2 flex size-5 items-center justify-center border border-sky-400 bg-[#0b2a4d] text-cyan-100 day:border-green-800 day:bg-[#cfead4] lg:my-auto lg:size-10"><DownloadIcon className="text-cyan-100! day:text-green-900!" /></span>
       </div>
     </article>
-    <dialog ref={dialog} onClose={onClose} aria-labelledby={`store-${app.id}-title`} className="theme-dialog fixed inset-0 m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-y-auto border border-sky-500 bg-[#081526] p-5 text-slate-100 backdrop:bg-black/80 sm:p-8">
+    <dialog ref={dialog} onClose={(event) => {
+      onClose()
+      event.currentTarget.ownerDocument.activeElement?.blur()
+    }} aria-labelledby={`store-${app.id}-title`} className="theme-dialog fixed inset-0 m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-y-auto border border-sky-500 bg-[#081526] p-5 text-slate-100 backdrop:bg-black/80 sm:p-8">
       {app.logo && <img src={app.logo} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-20" />}
       <div className="relative">
       <header className="mb-4 flex items-center justify-between gap-4">
