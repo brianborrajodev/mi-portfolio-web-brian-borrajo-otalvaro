@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify
 from flask_cors import CORS
 
+from auth import auth_bp
 from extensions import db, migrate
 from models import Comment, Like, Project, User  # noqa: F401 - registra las tablas
 
@@ -26,13 +27,18 @@ def get_database_url() -> str:
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.config["SQLALCHEMY_DATABASE_URI"] = get_database_url()
+app.config["SESSION_COOKIE_NAME"] = "portfolio_session"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ["BACKEND_URL"].startswith("https://")
 
 db.init_app(app)
 migrate.init_app(app, db)
+app.register_blueprint(auth_bp)
 
 # CORS: único origen permitido, el declarado en FRONTEND_URL (.env)
-frontend_url = os.environ["FRONTEND_URL"]
-CORS(app, resources={r"/*": {"origins": [frontend_url]}})
+frontend_url = os.environ["FRONTEND_URL"].rstrip("/")
+CORS(app, resources={r"/*": {"origins": [frontend_url]}}, supports_credentials=True)
 
 
 @app.get("/health")

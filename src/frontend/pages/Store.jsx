@@ -143,7 +143,7 @@ export default function Store() {
             <div role="group" aria-labelledby="device-filter-title" className="min-w-0 md:flex md:flex-col md:px-5">
               <h3 id="device-filter-title" className="mb-3 text-center font-mono text-sm text-sky-300 day:text-sky-800">Dispositivos</h3>
               <div className="flex flex-wrap justify-center gap-2 md:my-auto">
-                {[['all', 'Todas'], ['pc', 'PC'], ['mobile', 'Móvil']].map(([value, label]) => (
+                {[['all', 'Todos'], ['pc', 'PC'], ['mobile', 'Móvil']].map(([value, label]) => (
                   <FilterButton key={value} selected={device === value} onClick={() => setDevice(value)}>{label}</FilterButton>
                 ))}
               </div>

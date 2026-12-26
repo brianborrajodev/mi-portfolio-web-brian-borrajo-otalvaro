@@ -50,7 +50,7 @@ export default function Contact() {
       <section aria-labelledby="direct-contact-title" className="mt-9">
         <h2 id="direct-contact-title" className="whitespace-nowrap text-center font-arcade text-[clamp(0.5rem,2.2vw,1rem)] [-webkit-text-stroke:1px_black] [paint-order:stroke_fill]">
           <span aria-hidden="true" style={{ color: '#569cd6' }}>{'<h3> '}</span>
-          <span className="theme-contact-subheading text-[#dcdcaa]">Contacto directo</span>
+          <span className="theme-contact-subheading text-[#dcdcaa] day:text-purple-400!">Contacto directo</span>
           <span aria-hidden="true" style={{ color: '#569cd6' }}>{' </h3>'}</span>
         </h2>
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -73,7 +73,7 @@ export default function Contact() {
       <section aria-labelledby="professional-profiles-title" className="mt-10">
         <h2 id="professional-profiles-title" className="whitespace-nowrap text-center font-arcade text-[clamp(0.5rem,2.2vw,1rem)] [-webkit-text-stroke:1px_black] [paint-order:stroke_fill]">
           <span aria-hidden="true" style={{ color: '#569cd6' }}>{'<h3> '}</span>
-          <span className="theme-contact-subheading text-[#dcdcaa]">Perfiles profesionales</span>
+          <span className="theme-contact-subheading text-[#dcdcaa] day:text-purple-400!">Perfiles profesionales</span>
           <span aria-hidden="true" style={{ color: '#569cd6' }}>{' </h3>'}</span>
         </h2>
         <div className="mx-auto mt-4 grid w-full max-w-4xl gap-5 sm:grid-cols-2">

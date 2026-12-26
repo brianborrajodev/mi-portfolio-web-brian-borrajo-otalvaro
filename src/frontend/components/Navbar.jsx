@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth.js'
+import AuthModal from './AuthModal.jsx'
 import routes from '../routes.jsx'
 
 function PixelMoon() {
@@ -24,16 +26,47 @@ function PixelSun() {
   )
 }
 
+function PixelUser() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-5 shrink-0" fill="currentColor" shapeRendering="crispEdges">
+      <path d="M6 2h4v1h1v4h-1v1H6V7H5V3h1V2Z" />
+      <path d="M5 9h6v1h2v1h1v4H2v-4h1v-1h2V9Z" />
+    </svg>
+  )
+}
+
+const arcadeButtonBorder = 'border-2 border-[#65c5ff] hover:border-[#9be0ff] day:border-[#1e4973]'
+
 function Navbar() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const { user, logout } = useAuth()
   const [nightMode, setNightMode] = useState(() => localStorage.getItem('portfolio-theme') !== 'day')
+  const [authOpen, setAuthOpen] = useState(false)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const userMenuRef = useRef(null)
 
   useEffect(() => {
     document.documentElement.classList.toggle('night-mode', nightMode)
     document.documentElement.classList.toggle('day-mode', !nightMode)
     localStorage.setItem('portfolio-theme', nightMode ? 'night' : 'day')
   }, [nightMode])
+
+  useEffect(() => {
+    if (!userMenuOpen) return
+    const handlePointerDown = (event) => {
+      if (!userMenuRef.current?.contains(event.target)) setUserMenuOpen(false)
+    }
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setUserMenuOpen(false)
+    }
+    document.addEventListener('click', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('click', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [userMenuOpen])
 
   return (
     <header className="theme-navbar relative z-10 block w-full min-w-0 bg-arcade-bar px-4 py-3 sm:px-10 md:py-5">
@@ -65,7 +98,7 @@ function Navbar() {
               aria-checked={!nightMode}
               aria-label={nightMode ? 'Activar modo diurno' : 'Activar modo nocturno'}
               onClick={() => setNightMode((enabled) => !enabled)}
-              className={`flex h-9 w-[76px] cursor-pointer items-center justify-between border-2 p-1 shadow-[3px_3px_0_#020611] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#53bfff] ${nightMode ? 'border-[#28629b] bg-[#07152e] text-[#78cfff]' : 'border-[#d9a83f] bg-[#fff2c6] text-[#8a5a00]'}`}
+              className={`flex h-9 w-[76px] cursor-pointer items-center justify-between p-1 shadow-[3px_3px_0_#020611] transition-[background-color,border-color,color,transform,box-shadow] duration-150 hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0_#020611] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#020611] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#53bfff] ${arcadeButtonBorder} ${nightMode ? 'bg-[#07152e] text-[#78cfff] hover:bg-[#0b2a4d] hover:text-[#9be0ff]' : 'bg-[#fff2c6] text-[#8a5a00] hover:bg-[#ffe8a3] hover:text-[#6b4300]'}`}
             >
               <span
                 className={`flex h-6 w-7 items-center justify-center transition-colors ${
@@ -86,11 +119,59 @@ function Navbar() {
                 <PixelSun />
               </span>
             </button>
-            <span className="theme-navbar-mode hidden w-32 text-right text-[#aeb8ca] sm:inline-block">
-              MODO {nightMode ? 'NOCTURNO' : 'DIURNO'}
-            </span>
+            <div className="relative" ref={userMenuRef}>
+              <button
+                type="button"
+                aria-haspopup={user ? 'menu' : 'dialog'}
+                aria-expanded={user ? userMenuOpen : undefined}
+                aria-label={user ? `Cuenta de ${user.display_name || user.provider}` : 'Iniciar sesión'}
+                title={user ? 'Mi cuenta' : 'Iniciar sesión'}
+                onClick={() => (user ? setUserMenuOpen((open) => !open) : setAuthOpen(true))}
+                className={`flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1.5 bg-[#07152e] px-2 font-arcade text-[8px] text-[#9be0ff] shadow-[3px_3px_0_#020611] transition-colors hover:bg-[#0b2a4d] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#020611] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#53bfff] day:bg-[#f8fbff] day:text-[#123a5a] day:shadow-[3px_3px_0_#70c8ff] day:hover:bg-[#dbeafe] sm:px-3 sm:text-[9px] ${arcadeButtonBorder}`}
+              >
+                {user?.avatar_url ? (
+                  <img src={user.avatar_url} alt="" className="size-5 shrink-0 border border-current object-cover" />
+                ) : (
+                  <PixelUser />
+                )}
+                {user && <span aria-hidden="true" className="size-2 shrink-0 bg-green-400" />}
+                <span className={`hidden min-[360px]:inline ${user ? 'max-w-24 truncate' : ''}`}>
+                  {user ? (user.display_name || 'MI CUENTA') : 'ENTRAR'}
+                </span>
+                {user && (
+                  <svg aria-hidden="true" viewBox="0 0 8 5" className={`size-2 shrink-0 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} fill="currentColor">
+                    <path d="M0 0h8L4 5 0 0Z" />
+                  </svg>
+                )}
+              </button>
+              {user && userMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Menú de usuario"
+                  className="absolute right-0 top-full z-50 mt-2 min-w-[12rem] border-2 border-[#65c5ff] bg-[#07152e] p-1 shadow-[4px_4px_0_#020611] day:border-[#1e4973] day:bg-[#f8fbff] day:shadow-[4px_4px_0_#70c8ff]"
+                >
+                  <div className="border-b border-[#287ec0] px-3 py-2 day:border-[#a8bfd5]">
+                    <p className="truncate font-arcade text-[8px] text-[#9be0ff] day:text-[#123a5a]">{user.display_name || 'MI CUENTA'}</p>
+                    <p className="mt-1 font-mono text-[10px] uppercase text-cyan-300 day:text-sky-800">{user.provider}</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={async () => {
+                      setUserMenuOpen(false)
+                      await logout()
+                    }}
+                    className="mt-1 flex w-full cursor-pointer items-center gap-2 border border-transparent px-3 py-2 text-left font-mono text-[10px] font-bold text-[#ff9b9b] transition-colors hover:border-red-500/70 hover:bg-red-950/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-400 day:text-red-800 day:hover:bg-red-100"
+                  >
+                    <span aria-hidden="true" className="text-xs leading-none">×</span>
+                    CERRAR SESIÓN
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
       </nav>
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </header>
   )
 }
