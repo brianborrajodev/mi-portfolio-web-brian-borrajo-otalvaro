@@ -11,19 +11,19 @@ export default function RatingCooldownModal({ cooldown, onClose }) {
   const [secondsLeft, setSecondsLeft] = useState(0)
 
   useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (cooldown && !dialog.open) dialog.showModal()
-    if (!cooldown && dialog.open) dialog.close()
-  }, [cooldown])
-
-  useEffect(() => {
     if (!cooldown) return undefined
     const update = () => setSecondsLeft(Math.max(0, Math.ceil((cooldown.endsAt - Date.now()) / 1000)))
     update()
     const timer = setInterval(update, 1000)
     return () => clearInterval(timer)
   }, [cooldown])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [cooldown])
+
+  if (!cooldown) return null
 
   return (
     <dialog
