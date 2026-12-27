@@ -1,6 +1,6 @@
 import { StoreApp } from '../models/StoreApp.js'
-import manaziaLogo from '../assets/manazia-app.jpeg'
-import manaziaThumbnail from '../assets/manazia-icon.png'
+import manaziaLogo from '../assets/store/manazia-app.jpeg'
+import manaziaThumbnail from '../assets/store/manazia-icon.png'
 
 export const storeApps = [
   new StoreApp({

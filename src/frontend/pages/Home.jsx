@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import landscape from '../assets/home-volcan-background.jpg'
-import dayLandscape from '../assets/home-mountains-background.jpg'
-import avatar from '../assets/avatar-img.png'
-import avatarOpening from '../assets/anim-abriendo-manos.png'
-import avatarFrame2 from '../assets/anim-2.png'
-import avatarFrame3 from '../assets/anim-3.png'
-import avatarFrame4 from '../assets/anim-4.png'
-import avatarGreeting1 from '../assets/anim-saludando-1.png'
-import avatarGreeting2 from '../assets/anim-saludando-2.png'
-import avatarGreeting3 from '../assets/anim-saludando-3.png'
-import avatarGreeting4 from '../assets/anim-saludando-4.png'
+import landscape from '../assets/backgrounds/home-volcan-background.jpg'
+import dayLandscape from '../assets/backgrounds/home-mountains-background.jpg'
+import avatar from '../assets/avatar/avatar-img.png'
+import avatarOpening from '../assets/avatar/anim-abriendo-manos.png'
+import avatarFrame2 from '../assets/avatar/anim-2.png'
+import avatarFrame3 from '../assets/avatar/anim-3.png'
+import avatarFrame4 from '../assets/avatar/anim-4.png'
+import avatarGreeting1 from '../assets/avatar/anim-saludando-1.png'
+import avatarGreeting2 from '../assets/avatar/anim-saludando-2.png'
+import avatarGreeting3 from '../assets/avatar/anim-saludando-3.png'
+import avatarGreeting4 from '../assets/avatar/anim-saludando-4.png'
 
 const fullNameQuery = '(min-width: 40rem)'
 const avatarFrames = [
@@ -23,7 +23,7 @@ const avatarFrames = [
   avatarGreeting1,
   avatarOpening,
   avatar,
-  avatar, // anim-1 todavía no está en assets; se usa el avatar base provisionalmente.
+  avatar, // anim-1 todavía no está en assets/avatar; se usa el avatar base provisionalmente.
   avatarFrame2,
   avatarFrame3,
   avatarFrame4,

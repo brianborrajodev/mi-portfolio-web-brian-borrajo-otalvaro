@@ -45,7 +45,7 @@ Para enlazar «Descargar» con la ficha de la tienda, usa el mismo `id` en el pr
 
 Las fichas se definen en `src/frontend/data/storeApps.js` mediante la clase `StoreApp`, ubicada en `src/frontend/models/StoreApp.js`. Cada instancia incluye `id`, `name`, `type`, `devices`, `logo`, `description`, `price` en euros y `downloadLinks`. El precio predeterminado es 0 €.
 
-Importa el logo desde `src/frontend/assets/`. En `devices` usa `pc`, `mobile` o ambos. En `downloadLinks` indica la URL de descarga de cada dispositivo compatible. `getDownloadOptions()` devuelve las opciones que muestra el modal y los enlaces con valor `null` se muestran como pendientes. Manazia utiliza `manazia-app.jpeg` y sus enlaces de descarga quedan pendientes.
+Importa el logo desde `src/frontend/assets/store/`. En `devices` usa `pc`, `mobile` o ambos. En `downloadLinks` indica la URL de descarga de cada dispositivo compatible. `getDownloadOptions()` devuelve las opciones que muestra el modal y los enlaces con valor `null` se muestran como pendientes. Manazia utiliza `manazia-app.jpeg` y sus enlaces de descarga quedan pendientes.
 
 ## Stack tecnológico
 
