@@ -95,8 +95,9 @@ El stack se arranca con `--watch`: Compose sincroniza `src/frontend/`, `public/`
 
 ## 7. Backend
 
-- Aplicación Flask única en `src/backend/app.py`; dependencias en `src/backend/requirements.txt` (Flask, psycopg, SQLAlchemy, Flask-SQLAlchemy y Flask-Migrate entre otras).
-- Endpoints actuales: `GET /health`, `GET /health/db`, `GET /auth/<github|linkedin>/login`, `GET /auth/<github|linkedin>/callback`, `GET /api/auth/me` y `POST /api/auth/logout`. El flujo OAuth está en `src/backend/auth.py` y usa la tabla `users` para registrar o reutilizar al usuario.
+- Aplicación Flask única en `src/backend/app.py`; dependencias en `src/backend/requirements.txt` (Flask, Flask-Cors, Flask-Limiter, psycopg, SQLAlchemy, Flask-SQLAlchemy y Flask-Migrate entre otras).
+- Endpoints actuales: `GET /health`, `GET /health/db`, `POST /api/auth/turnstile/verify`, `GET /auth/<github|linkedin>/login`, `GET /auth/<github|linkedin>/callback`, `GET /api/auth/me`, `POST /api/auth/logout`, `GET /api/projects/ratings` y `PUT /api/projects/<project_key>/rating`. El flujo OAuth está en `src/backend/auth.py` y usa la tabla `users` para registrar o reutilizar al usuario; las valoraciones están en `src/backend/ratings.py`.
+- Flask-Limiter (`limiter` en `src/backend/extensions.py`) protege solo los endpoints explotables (`/auth/<provider>/login`, `/auth/<provider>/callback`, `/api/auth/turnstile/verify`, `/api/projects/ratings`, `PUT /api/projects/<project_key>/rating` y `/health/db`) con ventana deslizante y almacenamiento en memoria, además de `ProxyFix` de un proxy inverso en `app.py`; `PUT /api/projects/<project_key>/rating` aplica un cooldown de 1 minuto por `(usuario, proyecto)` más un tope global de 10/min. Los excesos devuelven `429` en JSON con `retry_after` o redirigen con `auth_error=rate_limited` en las rutas OAuth; el modal de espera del frontend está en `src/frontend/components/RatingCooldownModal.jsx`.
 - CORS se configura con un único origen, `FRONTEND_URL` de `.env`, y `supports_credentials=True`; `BACKEND_URL` construye los `redirect_uri` de OAuth. No existen `CORS_ORIGINS`, `VITE_ORIGINS` ni `VITE_FRONTEND_URL`.
 - Las credenciales OAuth de GitHub y LinkedIn se leen de `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET` de `.env`; nunca las hardcodees ni implementes flujos falsos.
 

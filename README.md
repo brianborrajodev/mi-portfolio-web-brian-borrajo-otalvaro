@@ -52,7 +52,7 @@ Importa el logo desde `src/frontend/assets/`. En `devices` usa `pc`, `mobile` o 
 | Capa | Tecnología |
 | --- | --- |
 | Frontend | JavaScript, React, Vite |
-| Backend | Python 3.12 y Flask (salud, OAuth y valoraciones de proyectos) |
+| Backend | Python 3.12 y Flask (salud, OAuth, límite de peticiones y valoraciones de proyectos) |
 | Base de datos | PostgreSQL 16 (usuarios OAuth y valoraciones; proyectos definidos en archivos del frontend) |
 | Modelado y migraciones | SQLAlchemy + Flask-SQLAlchemy + Flask-Migrate |
 | Entorno de desarrollo | Docker (Docker Compose) |
@@ -73,9 +73,10 @@ Importa el logo desde `src/frontend/assets/`. En `devices` usa `pc`, `mobile` o 
 │       ├── Dockerfile
 │       ├── app.py
 │       ├── auth.py        # Flujo OAuth y endpoints de sesión
-│       ├── extensions.py  # SQLAlchemy y Flask-Migrate
+│       ├── extensions.py  # SQLAlchemy, Flask-Migrate y Flask-Limiter
 │       ├── models/        # Un .py por tabla (fuente de verdad del esquema)
 │       ├── migrations/    # Revisiones generadas por Flask-Migrate
+│       ├── ratings.py     # Endpoints de valoraciones de proyectos
 │       └── requirements.txt
 ├── .dockerignore
 ├── .env.example     # Plantilla de variables de entorno
@@ -204,6 +205,20 @@ El flujo usa un `state` aleatorio verificado en el callback, Cloudflare Turnstil
 Endpoints de autenticación: `GET /auth/<github|linkedin>/login?mode=login|register`, `GET /auth/<github|linkedin>/callback`, `GET /api/auth/me` y `POST /api/auth/logout`. Al entrar por primera vez se crea el usuario en `users`; en accesos posteriores se reutiliza y actualiza su perfil.
 
 Valoraciones: `GET /api/projects/ratings` devuelve las medias públicas y la valoración propia cuando hay sesión; `PUT /api/projects/<project_id>/rating` crea o actualiza la valoración autenticada, de 1 a 5 estrellas. Solo se admite una valoración por usuario y proyecto.
+
+### Límites de peticiones (rate limit)
+
+Flask-Limiter protege únicamente los endpoints potencialmente explotables, para evitar abusos sobre PostgreSQL y sobre la validación externa de Turnstile:
+
+| Endpoint | Límite | Clave |
+| --- | --- | --- |
+| `PUT /api/projects/<project_key>/rating` | 1 por minuto por proyecto y 10 por minuto en total | usuario autenticado (o IP sin sesión) |
+| `GET /api/projects/ratings` | 60 por minuto | IP |
+| `POST /api/auth/turnstile/verify` | 10 por minuto | IP |
+| `GET /auth/<provider>/login` y `/auth/<provider>/callback` | 10 por minuto | IP |
+| `GET /health/db` | 10 por minuto | IP |
+
+Al superar el límite, la API responde `429` con `{"error": "rate_limit_exceeded", "retry_after": <segundos>}` y las rutas OAuth redirigen al frontend con `auth_error=rate_limited`; las respuestas incluyen cabeceras `X-RateLimit-*`. Al intentar volver a valorar el mismo proyecto antes de que pasen 60 segundos, `src/frontend/components/RatingCooldownModal.jsx` muestra un modal con el tiempo restante. La ventana es deslizante (`moving-window`), de modo que el cooldown se cuenta desde la última valoración y no desde el inicio del minuto natural. El contador vive en la memoria del proceso: basta para una sola instancia, pero si se escala a varios procesos o réplicas hay que pasar a un almacenamiento compartido. `ProxyFix` en `src/backend/app.py` lee la IP real del visitante detrás de un único proxy inverso (p. ej. Render). Quedan sin límite `/health`, `/api/auth/me` y `/api/auth/logout` por su bajo coste.
 
 | Variable | Descripción |
 | --- | --- |

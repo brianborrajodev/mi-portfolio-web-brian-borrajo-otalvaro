@@ -4,6 +4,7 @@ import { storeApps } from '../data/storeApps.js'
 import { projects } from '../data/projects.js'
 import { useAuth } from '../hooks/useAuth.js'
 import AuthModal from '../components/AuthModal.jsx'
+import RatingCooldownModal from '../components/RatingCooldownModal.jsx'
 import { filterProjects, getProjectCodeAction, getProjectPreview } from '../utils/projectUtils.js'
 
 const filters = [
@@ -316,6 +317,7 @@ export default function Projects() {
   const [savingRating, setSavingRating] = useState('')
   const [ratingError, setRatingError] = useState('')
   const [authOpen, setAuthOpen] = useState(false)
+  const [cooldown, setCooldown] = useState(null)
   const { user } = useAuth()
   const languages = [...new Set(projects.flatMap((project) => project.languages ?? []))].sort((a, b) => a.localeCompare(b, 'es'))
   const visibleProjects = filterProjects(projects, activeFilter, { language, code, search })
@@ -355,7 +357,18 @@ export default function Projects() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rating: score }),
       })
-      if (!response.ok) throw new Error(response.status === 401 ? 'login_required' : 'rating_failed')
+      if (!response.ok) {
+        if (response.status === 429) {
+          const body = await response.json().catch(() => ({}))
+          const retryAfter = Math.max(1, Number(body.retry_after) || 60)
+          setCooldown({
+            projectTitle: projects.find((item) => item.id === projectKey)?.title ?? projectKey,
+            endsAt: Date.now() + retryAfter * 1000,
+          })
+          return
+        }
+        throw new Error(response.status === 401 ? 'login_required' : 'rating_failed')
+      }
       const data = await response.json()
       setProjectRatings((current) => ({
         ...current,
@@ -438,6 +451,7 @@ export default function Projects() {
         )}
       </div>
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+      <RatingCooldownModal cooldown={cooldown} onClose={() => setCooldown(null)} />
     </main>
   )
 }

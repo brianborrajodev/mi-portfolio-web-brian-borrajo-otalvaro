@@ -16,7 +16,7 @@ from typing import Any
 from flask import Blueprint, Response, current_app, jsonify, redirect, request, session
 from sqlalchemy import select
 
-from extensions import db
+from extensions import db, limiter
 from models import User
 
 auth_bp = Blueprint("auth", __name__)
@@ -78,6 +78,11 @@ def _frontend_redirect(path: str, params: dict[str, str]) -> Response:
 
 def _error_redirect(code: str, mode: str = "login", next_path: str = "/") -> Response:
     return _frontend_redirect(next_path, {"auth_error": code, "mode": mode})
+
+
+def _rate_limited_redirect(_limit: Any) -> Response:
+    """Redirige al frontend cuando se supera el límite en una ruta OAuth."""
+    return _error_redirect("rate_limited")
 
 
 def _http_json(
@@ -172,6 +177,7 @@ def _upsert_user(provider: str, profile: dict[str, str | None]) -> tuple[User, b
 
 
 @auth_bp.get("/auth/<provider>/login")
+@limiter.limit("10 per minute", on_breach=_rate_limited_redirect)
 def oauth_login(provider: str):
     """Inicia el flujo OAuth (inicio de sesión o registro según `mode`)."""
     if provider not in PROVIDERS:
@@ -216,6 +222,7 @@ def oauth_login(provider: str):
 
 
 @auth_bp.post("/api/auth/turnstile/verify")
+@limiter.limit("10 per minute")
 def verify_turnstile():
     """Valida el token de Turnstile y habilita un único inicio OAuth breve."""
     secret = os.environ.get("TURNSTILE_SECRET_KEY")
@@ -245,6 +252,7 @@ def verify_turnstile():
 
 
 @auth_bp.get("/auth/<provider>/callback")
+@limiter.limit("10 per minute", on_breach=_rate_limited_redirect)
 def oauth_callback(provider: str):
     """Valida el `state`, obtiene el perfil y abre la sesión del usuario."""
     mode = session.pop("oauth_mode", "login")

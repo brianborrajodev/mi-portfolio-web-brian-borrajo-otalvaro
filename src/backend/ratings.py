@@ -8,11 +8,25 @@ import uuid
 from flask import Blueprint, jsonify, request, session
 from sqlalchemy import func, select
 
-from extensions import db
+from extensions import db, limiter
 from models import ProjectRating, User
 
 ratings_bp = Blueprint("ratings", __name__)
 PROJECT_KEY_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _rating_key() -> str:
+    """Limita las escrituras por usuario autenticado, o por IP sin sesión."""
+    raw_user_id = session.get("user_id")
+    if raw_user_id:
+        return f"user:{raw_user_id}"
+    return f"ip:{request.remote_addr or 'unknown'}"
+
+
+def _rating_cooldown_key() -> str:
+    """Aplica el cooldown a cada pareja (usuario o IP, proyecto)."""
+    project_key = (request.view_args or {}).get("project_key", "")
+    return f"{_rating_key()}:project:{project_key}"
 
 
 def _session_user_id() -> uuid.UUID | None:
@@ -34,6 +48,7 @@ def _session_user_id() -> uuid.UUID | None:
 
 
 @ratings_bp.get("/api/projects/ratings")
+@limiter.limit("60 per minute")
 def get_project_ratings():
     """Devuelve medias públicas y, si hay sesión, la puntuación propia."""
     summary_rows = db.session.execute(
@@ -67,6 +82,8 @@ def get_project_ratings():
 
 
 @ratings_bp.put("/api/projects/<string:project_key>/rating")
+@limiter.limit("10 per minute", key_func=_rating_key)
+@limiter.limit("1 per minute", key_func=_rating_cooldown_key)
 def save_project_rating(project_key: str):
     """Crea o actualiza la puntuación del usuario autenticado."""
     user_id = _session_user_id()
