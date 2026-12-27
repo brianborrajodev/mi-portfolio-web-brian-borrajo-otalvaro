@@ -56,7 +56,7 @@ Importa el logo desde `src/frontend/assets/`. En `devices` usa `pc`, `mobile` o 
 | Base de datos | PostgreSQL 16 (usuarios OAuth y valoraciones; proyectos definidos en archivos del frontend) |
 | Modelado y migraciones | SQLAlchemy + Flask-SQLAlchemy + Flask-Migrate |
 | Entorno de desarrollo | Docker (Docker Compose) |
-| Autenticación | OAuth 2.0 con LinkedIn y GitHub, con sesión firmada en Flask |
+| Autenticación | OAuth 2.0 con LinkedIn y GitHub, protegido con Cloudflare Turnstile y sesión firmada en Flask |
 
 ## Estructura del proyecto
 
@@ -199,7 +199,7 @@ Todos los valores requeridos por Compose y Flask se leen desde `.env` y no tiene
 3. Copia los `Client ID` y `Client Secret` en `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID` y `LINKEDIN_CLIENT_SECRET` de `.env` y reinicia el backend.
 4. Para LinkedIn solicita los ámbitos `openid profile email` (OpenID Connect). Para GitHub, el flujo pide `read:user user:email` y permite `allow_signup`.
 
-El flujo usa un `state` aleatorio verificado en el callback y una cookie de sesión firmada (`HttpOnly`, `SameSite=Lax`). `FRONTEND_URL` y `VITE_API_URL` deben coincidir con los orígenes reales del frontend y del backend para que las cookies y CORS funcionen.
+El flujo usa un `state` aleatorio verificado en el callback, Cloudflare Turnstile antes de iniciar OAuth y una cookie de sesión firmada (`HttpOnly`, `SameSite=Lax`). Turnstile se valida también en Flask mediante Siteverify; la site key es pública y la secret key solo se usa en el backend. `FRONTEND_URL` y `VITE_API_URL` deben coincidir con los orígenes reales del frontend y del backend para que las cookies y CORS funcionen.
 
 Endpoints de autenticación: `GET /auth/<github|linkedin>/login?mode=login|register`, `GET /auth/<github|linkedin>/callback`, `GET /api/auth/me` y `POST /api/auth/logout`. Al entrar por primera vez se crea el usuario en `users`; en accesos posteriores se reutiliza y actualiza su perfil.
 
@@ -218,6 +218,8 @@ Valoraciones: `GET /api/projects/ratings` devuelve las medias públicas y la val
 | `BACKEND_URL` | URL pública del backend, usada para construir los `redirect_uri` de OAuth |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Credenciales OAuth de GitHub |
 | `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | Credenciales OAuth de LinkedIn |
+| `VITE_TURNSTILE_SITE_KEY` | Site key pública del widget Cloudflare Turnstile |
+| `TURNSTILE_SECRET_KEY` | Secret key privada para validar tokens Turnstile en Flask |
 | `VITE_HOST` / `VITE_PORT` | Dirección y puerto donde escucha Vite |
 | `FRONTEND_EXPOSED_PORT` | Puerto del frontend expuesto en el host |
 | `VITE_API_URL` | URL de API que usará el frontend cuando consuma endpoints; Vite solo expone al navegador variables `VITE_*` |

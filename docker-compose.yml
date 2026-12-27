@@ -71,6 +71,7 @@ services:
     restart: unless-stopped
     environment:
       VITE_API_URL: ${VITE_API_URL:?Define VITE_API_URL en .env}
+      VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY}
       VITE_HOST: ${VITE_HOST:?Define VITE_HOST en .env}
       VITE_PORT: ${VITE_PORT:?Define VITE_PORT en .env}
     ports:

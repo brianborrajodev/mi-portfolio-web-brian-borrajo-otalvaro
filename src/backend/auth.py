@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 import secrets
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,6 +23,8 @@ auth_bp = Blueprint("auth", __name__)
 
 PROVIDERS = ("github", "linkedin")
 OAUTH_TIMEOUT = 10
+TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+TURNSTILE_SESSION_TTL = 300
 
 GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token"
@@ -174,6 +177,10 @@ def oauth_login(provider: str):
     if provider not in PROVIDERS:
         return jsonify(error="provider_not_supported"), 404
 
+    verified_at = session.pop("turnstile_verified_at", None)
+    if not isinstance(verified_at, (int, float)) or time.time() - verified_at > TURNSTILE_SESSION_TTL:
+        return _error_redirect("turnstile_required")
+
     mode = request.args.get("mode")
     mode = mode if mode in ("login", "register") else "login"
     next_path = _safe_next(request.args.get("next"))
@@ -186,6 +193,7 @@ def oauth_login(provider: str):
     session["oauth_provider"] = provider
     session["oauth_mode"] = mode
     session["oauth_next"] = next_path
+    session["oauth_turnstile_verified"] = True
     session.pop("user_id", None)
 
     params = {
@@ -207,11 +215,43 @@ def oauth_login(provider: str):
     return _no_store(redirect(authorize_url))
 
 
+@auth_bp.post("/api/auth/turnstile/verify")
+def verify_turnstile():
+    """Valida el token de Turnstile y habilita un único inicio OAuth breve."""
+    secret = os.environ.get("TURNSTILE_SECRET_KEY")
+    if not secret:
+        return jsonify(error="turnstile_not_configured"), 503
+
+    payload = request.get_json(silent=True) or {}
+    token = payload.get("token")
+    if not isinstance(token, str) or not token:
+        return jsonify(error="turnstile_token_required"), 400
+
+    try:
+        result = _http_json(
+            TURNSTILE_VERIFY_URL,
+            method="POST",
+            data={"secret": secret, "response": token},
+        )
+    except (OSError, ValueError, urllib.error.URLError):
+        current_app.logger.exception("Turnstile Siteverify request failed")
+        return jsonify(error="turnstile_unavailable"), 502
+
+    if not result.get("success"):
+        return jsonify(error="turnstile_invalid"), 400
+
+    session["turnstile_verified_at"] = time.time()
+    return jsonify(verified=True)
+
+
 @auth_bp.get("/auth/<provider>/callback")
 def oauth_callback(provider: str):
     """Valida el `state`, obtiene el perfil y abre la sesión del usuario."""
     mode = session.pop("oauth_mode", "login")
     next_path = _safe_next(session.pop("oauth_next", "/"))
+    turnstile_verified = session.pop("oauth_turnstile_verified", False)
+    if not turnstile_verified:
+        return _error_redirect("turnstile_required", mode, next_path)
     if provider not in PROVIDERS:
         return _error_redirect("provider_not_supported", mode, next_path)
     if request.args.get("error"):
