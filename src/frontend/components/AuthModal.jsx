@@ -9,6 +9,7 @@ const AUTH_ERRORS = {
   invalid_state: 'La solicitud de acceso caducó o no es válida. Inténtalo de nuevo.',
   oauth_failed: 'No se pudo completar la autenticación con el proveedor. Inténtalo de nuevo.',
   provider_not_supported: 'Proveedor de autenticación no admitido.',
+  rate_limited: 'Demasiados intentos. Espera un momento antes de volver a intentarlo.',
   turnstile_required: 'Completa la verificación de seguridad antes de iniciar sesión.',
 }
 

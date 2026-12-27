@@ -1,5 +1,7 @@
-"""Extensiones Flask compartidas: ORM y migraciones."""
+"""Extensiones Flask compartidas: ORM, migraciones y límite de peticiones."""
 
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import MetaData
@@ -15,3 +17,11 @@ NAMING_CONVENTION = {
 
 db = SQLAlchemy(metadata=MetaData(naming_convention=NAMING_CONVENTION))
 migrate = Migrate()
+# Almacenamiento en memoria: suficiente para una sola instancia/proceso.
+# Si se escala a varios procesos o réplicas, configurar un almacenamiento compartido.
+limiter = Limiter(
+    key_func=get_remote_address,
+    storage_uri="memory://",
+    strategy="moving-window",
+    headers_enabled=True,
+)
