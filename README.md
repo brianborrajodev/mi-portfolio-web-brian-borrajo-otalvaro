@@ -1,6 +1,6 @@
 #  Portfolio Web de Brian Borrajo Otalvaro
 
-Bienvenidos al README de mi portfolio personal . El MVP permite conocerme, explorar mis proyectos y redes, y encontrar mis datos de contacto. Incluye navegación, filtros, fichas interactivas e inicio de sesión y registro con GitHub y LinkedIn mediante OAuth; todavía no ofrece likes ni comentarios, y el contenido del portfolio no se guarda en la base de datos.
+Bienvenidos al README de mi portfolio personal. El MVP permite conocerme, explorar mis proyectos y redes, y encontrar mis datos de contacto. Incluye navegación, filtros, fichas interactivas, autenticación con GitHub y LinkedIn, y valoraciones públicas de proyectos. El contenido del portfolio se mantiene en archivos y las valoraciones se guardan en PostgreSQL.
 
 ![Estado](https://img.shields.io/badge/estado-en%20producci%C3%B3n-brightgreen)
 
@@ -21,7 +21,7 @@ Bienvenidos al README de mi portfolio personal . El MVP permite conocerme, explo
 
 ## Funcionalidades (MVP)
 
-El MVP es un portfolio informativo con cuentas de usuario. Permite navegar entre páginas sin recarga, filtrar proyectos, consultar sus fichas, explorar la tienda de aplicaciones, abrir los enlaces de contacto y perfiles, e iniciar sesión o registrarse con GitHub y LinkedIn. Todavía no incluye likes, comentarios ni persistencia del contenido del portfolio en una base de datos.
+El MVP es un portfolio informativo con cuentas de usuario. Permite navegar entre páginas sin recarga, filtrar proyectos, consultar sus fichas, valorar cada proyecto una vez por usuario, explorar la tienda de aplicaciones y abrir los enlaces de contacto y perfiles. La media pública de cada proyecto se calcula desde PostgreSQL. Los proyectos siguen definidos en archivos del frontend.
 
 - [x] Home con diseño arcade y adaptación a móvil y escritorio.
 - [x] Página de proyectos con filtros y fichas en modal.
@@ -30,11 +30,10 @@ El MVP es un portfolio informativo con cuentas de usuario. Permite navegar entre
 - [x] Página de contacto directo y profesional.
 - [x] Navegación entre páginas sin recarga y cambio entre tema diurno/nocturno.
 - [x] Inicio de sesión y registro con **LinkedIn** y **GitHub** mediante OAuth, accesible desde el navbar.
+- [x] Valoraciones de 1 a 5 estrellas para usuarios autenticados y media pública por proyecto.
 
 ### Funcionalidades planteadas para el futuro
-- [ ] Likes o valoraciones de proyectos por parte de usuarios autenticados.
 - [ ] Comentarios sobre la experiencia de trabajar conmigo y mi forma de programar.
-- [ ] Persistencia de usuarios, likes y comentarios en PostgreSQL, mediante la API Flask.
 
 ## Añadir proyectos y aplicaciones
 
@@ -53,8 +52,8 @@ Importa el logo desde `src/frontend/assets/`. En `devices` usa `pc`, `mobile` o 
 | Capa | Tecnología |
 | --- | --- |
 | Frontend | JavaScript, React, Vite |
-| Backend | Python 3.12 y Flask (endpoints de salud y autenticación OAuth) |
-| Base de datos | PostgreSQL 16 (guarda los usuarios de OAuth; el contenido del portfolio sigue en archivos) |
+| Backend | Python 3.12 y Flask (salud, OAuth y valoraciones de proyectos) |
+| Base de datos | PostgreSQL 16 (usuarios OAuth y valoraciones; proyectos definidos en archivos del frontend) |
 | Modelado y migraciones | SQLAlchemy + Flask-SQLAlchemy + Flask-Migrate |
 | Entorno de desarrollo | Docker (Docker Compose) |
 | Autenticación | OAuth 2.0 con LinkedIn y GitHub, con sesión firmada en Flask |
@@ -203,6 +202,8 @@ Todos los valores requeridos por Compose y Flask se leen desde `.env` y no tiene
 El flujo usa un `state` aleatorio verificado en el callback y una cookie de sesión firmada (`HttpOnly`, `SameSite=Lax`). `FRONTEND_URL` y `VITE_API_URL` deben coincidir con los orígenes reales del frontend y del backend para que las cookies y CORS funcionen.
 
 Endpoints de autenticación: `GET /auth/<github|linkedin>/login?mode=login|register`, `GET /auth/<github|linkedin>/callback`, `GET /api/auth/me` y `POST /api/auth/logout`. Al entrar por primera vez se crea el usuario en `users`; en accesos posteriores se reutiliza y actualiza su perfil.
+
+Valoraciones: `GET /api/projects/ratings` devuelve las medias públicas y la valoración propia cuando hay sesión; `PUT /api/projects/<project_id>/rating` crea o actualiza la valoración autenticada, de 1 a 5 estrellas. Solo se admite una valoración por usuario y proyecto.
 
 | Variable | Descripción |
 | --- | --- |

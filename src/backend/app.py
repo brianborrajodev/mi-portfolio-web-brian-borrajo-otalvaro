@@ -9,7 +9,8 @@ from flask_cors import CORS
 
 from auth import auth_bp
 from extensions import db, migrate
-from models import Comment, Like, Project, User  # noqa: F401 - registra las tablas
+from models import Comment, Like, Project, ProjectRating, User  # noqa: F401 - registra las tablas
+from ratings import ratings_bp
 
 load_dotenv()
 
@@ -35,6 +36,7 @@ app.config["SESSION_COOKIE_SECURE"] = os.environ["BACKEND_URL"].startswith("http
 db.init_app(app)
 migrate.init_app(app, db)
 app.register_blueprint(auth_bp)
+app.register_blueprint(ratings_bp)
 
 # CORS: único origen permitido, el declarado en FRONTEND_URL (.env)
 frontend_url = os.environ["FRONTEND_URL"].rstrip("/")

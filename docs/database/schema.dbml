@@ -40,7 +40,21 @@ Table comments {
   created_at timestamp [default: `now()`]
 }
 
+Table project_ratings {
+  id uuid [pk]
+  project_key varchar [not null, note: 'id estable del proyecto en projects.json']
+  user_id uuid [not null]
+  score int [not null, note: 'entre 1 y 5']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+
+  indexes {
+    (project_key, user_id) [unique]
+  }
+}
+
 Ref: likes.user_id > users.id
 Ref: likes.project_id > projects.id
 Ref: comments.user_id > users.id
 Ref: comments.project_id > projects.id
+Ref: project_ratings.user_id > users.id

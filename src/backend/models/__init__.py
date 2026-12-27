@@ -3,6 +3,7 @@
 from .comment import Comment
 from .like import Like
 from .project import Project
+from .project_rating import ProjectRating
 from .user import User
 
-__all__ = ["Comment", "Like", "Project", "User"]
+__all__ = ["Comment", "Like", "Project", "ProjectRating", "User"]
