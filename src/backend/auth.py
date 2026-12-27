@@ -132,6 +132,7 @@ def _fetch_profile(provider: str, code: str, credentials: tuple[str, str]) -> di
             email = primary.get("email") if primary else None
         return {
             "provider_id": str(user_data["id"])[:255],
+            "provider_username": user_data.get("login"),
             "display_name": user_data.get("name") or user_data.get("login"),
             "email": email,
             "avatar_url": user_data.get("avatar_url"),
@@ -290,6 +291,7 @@ def oauth_callback(provider: str):
     user, created = _upsert_user(provider, profile)
     session["user_id"] = str(user.id)
     session["provider"] = provider
+    session["provider_username"] = profile.get("provider_username")
 
     result = "registered" if created else "success"
     return _frontend_redirect(next_path, {"auth": result})
@@ -319,6 +321,7 @@ def auth_me():
             user={
                 "id": str(user.id),
                 "provider": user.provider,
+                "provider_username": session.get("provider_username"),
                 "display_name": user.display_name,
                 "email": user.email,
                 "avatar_url": user.avatar_url,
