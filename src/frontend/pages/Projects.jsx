@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { storeApps } from '../data/storeApps.js'
 import { projects } from '../data/projects.js'
+import { useAuth } from '../hooks/useAuth.js'
+import AuthModal from '../components/AuthModal.jsx'
 import { filterProjects, getProjectCodeAction, getProjectPreview } from '../utils/projectUtils.js'
 
 const filters = [
@@ -11,6 +13,133 @@ const filters = [
   { id: 'mobile', label: 'Móvil', icon: 'mobile' },
 ]
 const images = import.meta.glob('../assets/proyecto-*.{jpeg,jpg,png,webp}', { eager: true, import: 'default' })
+
+function apiUrl(path) {
+  return `${import.meta.env?.VITE_API_URL}${path}`
+}
+
+function StarIcon({ className = '', size = 'size-5' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`${size} shrink-0 ${className}`} fill="currentColor">
+      <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3L7 14.2 2 9.3l6.9-1L12 2Z" />
+    </svg>
+  )
+}
+
+function AverageStars({ value, size = 'size-6', gap = 'gap-0.5' }) {
+  return (
+    <span role="img" aria-label={`Media de ${value.toFixed(1)} sobre 5`} className={`flex items-center ${gap}`}>
+      {[1, 2, 3, 4, 5].map((score) => {
+        const fillPercent = Math.max(0, Math.min(1, value - score + 1)) * 100
+        return (
+          <span key={score} aria-hidden="true" className="relative inline-flex">
+            <StarIcon size={size} className="text-slate-500" />
+            {fillPercent > 0 && (
+              <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fillPercent}%` }}>
+                <StarIcon size={size} className="text-amber-300 day:text-amber-700" />
+              </span>
+            )}
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+function RatingButtons({ project, myRating, onRate, disabled = false, size = 'size-5', showValue = false }) {
+  const [hoveredRating, setHoveredRating] = useState(0)
+  const displayedRating = hoveredRating || myRating
+  const isLarge = size === 'size-6'
+  const isCompact = size === 'size-3'
+
+  return (
+    <div role="group" aria-label={`Tu valoración para ${project.title}`} className={`flex items-center ${isCompact ? 'gap-0' : isLarge ? 'gap-0.5' : 'gap-1'}`}>
+      {[1, 2, 3, 4, 5].map((score) => (
+          <button
+          key={score}
+          type="button"
+          aria-label={`Valorar con ${score} de 5 estrellas`}
+          aria-pressed={myRating === score}
+          disabled={disabled}
+          onMouseEnter={() => setHoveredRating(score)}
+          onMouseLeave={() => setHoveredRating(0)}
+          onFocus={() => setHoveredRating(score)}
+          onBlur={() => setHoveredRating(0)}
+          onClick={() => {
+            setHoveredRating(score)
+            onRate(project.id, score)
+          }}
+          className={`${isCompact || isLarge ? 'relative -top-px' : ''} cursor-pointer ${isLarge || isCompact ? 'p-0' : 'p-1'} transition-colors focus-visible:outline-2 focus-visible:outline-amber-300 disabled:cursor-wait disabled:opacity-50`}
+        >
+          <StarIcon size={size} className={displayedRating >= score ? 'text-amber-300 day:text-amber-700' : 'text-slate-500'} />
+        </button>
+      ))}
+      {showValue && <span aria-live="polite" className="ml-1 min-w-8 font-mono text-xs text-sky-300 day:text-sky-800">{myRating}/5</span>}
+    </div>
+  )
+}
+
+function RatingSection({ project, rating, loading, user, saving, error, onRate, onRequestLogin }) {
+  const average = rating?.average
+  const count = rating?.count ?? 0
+  const myRating = rating?.myRating ?? 0
+
+  return (
+    <section aria-labelledby={`${project.id}-rating-title`} className="theme-rating mt-6 border border-[#287ec0] bg-[#07152e] p-4 day:border-[#89a9c5] day:bg-[#cfead4]">
+      <div className="flex flex-nowrap items-center gap-0.5 sm:gap-2">
+        <span id={`${project.id}-rating-title`} role="heading" aria-level="3" className="shrink-0 whitespace-nowrap font-mono text-[9px] text-amber-300 day:text-yellow-800 sm:text-sm">Valoración media:</span>
+        <div className="flex min-w-0 items-center gap-0.5 whitespace-nowrap">
+          {!loading && <span className="relative -top-px inline-flex"><AverageStars value={average ?? 0} size="size-3 sm:size-6" gap="gap-0 sm:gap-0.5" /></span>}
+          <span className="font-mono text-[8px] text-slate-300 day:text-slate-700 sm:text-xs">
+            {loading ? 'Cargando…' : count ? <><span className="text-amber-300 day:text-amber-700">{average.toFixed(1)} / 5.0</span> <span aria-label={`${count} ${count === 1 ? 'valoración' : 'valoraciones'}`} title={`${count} ${count === 1 ? 'valoración' : 'valoraciones'}`}>(👤 {count} {count === 1 ? 'valoración' : 'valoraciones'})</span></> : 'Sin valoraciones'}
+          </span>
+        </div>
+      </div>
+      <hr className="my-3 border-0 border-t border-[#287ec0]/70 day:border-[#89a9c5]" />
+      <div className="flex flex-wrap items-center gap-2">
+        {user ? (
+          <>
+            <span className="font-mono text-sm text-sky-300 day:text-sky-800">Tu valoración:</span>
+            <RatingButtons project={project} myRating={myRating} onRate={onRate} disabled={saving} size="size-6" showValue />
+          </>
+        ) : (
+          <button type="button" onClick={onRequestLogin} className="block w-full cursor-pointer text-center font-mono text-[10px] text-slate-300 underline decoration-dotted underline-offset-4 hover:text-cyan-200 day:text-slate-700 day:hover:text-sky-800 sm:text-xs">¿Quieres valorar? Inicia sesión</button>
+        )}
+      </div>
+      {user && saving && <p className="mt-2 font-mono text-xs text-slate-300 day:text-slate-700">Guardando tu valoración…</p>}
+      {error && <p role="alert" className="mt-2 font-mono text-xs text-red-300 day:text-red-800">{error}</p>}
+    </section>
+  )
+}
+
+function CardRatingBar({ project, rating, loading, user, saving, error, onRate, onRequestLogin }) {
+  const count = rating?.count ?? 0
+  return (
+    <div className="theme-rating -mt-px border border-[#273a58] bg-[#07152e] px-2 py-2 day:border-[#89a9c5] day:bg-[#cfead4] sm:px-4">
+      <div className="grid grid-cols-2 items-center">
+        <div className="flex min-w-0 items-center justify-center gap-1 whitespace-nowrap font-mono text-[8px] leading-none text-amber-300 day:text-amber-700 sm:text-[9px]">
+          <span>Media:</span>
+          <span className="relative -top-px inline-flex items-center"><AverageStars value={loading || !count ? 0 : rating.average} size="size-3" gap="gap-0" /></span>
+          <span className="text-slate-300 day:text-slate-700">
+            {loading ? '…' : <>{count ? `${rating.average.toFixed(1)}/5` : '—/5'} <span aria-label={`${count} usuarios`} title={`${count} usuarios`}>👤</span>({count})</>}
+          </span>
+        </div>
+        <div className="flex min-w-0 items-center justify-center gap-1 border-l border-[#287ec0] pl-1 day:border-[#89a9c5]">
+          {user ? (
+            <>
+              <span className="whitespace-nowrap font-mono text-[8px] text-sky-300 day:text-sky-800 sm:text-[9px]">Tu valoración:</span>
+              <RatingButtons project={project} myRating={rating?.myRating ?? 0} onRate={onRate} disabled={saving} size="size-3" />
+            </>
+          ) : (
+            <button type="button" onClick={onRequestLogin} className="whitespace-nowrap cursor-pointer font-mono text-[6px] text-slate-400 underline decoration-dotted underline-offset-2 hover:text-cyan-200 day:text-slate-700 day:hover:text-sky-800 sm:text-[8px]">¿Quieres valorar? Inicia sesión</button>
+          )}
+        </div>
+      </div>
+      {error && <p role="alert" className="mt-2 font-mono text-xs text-red-300 day:text-red-800">{error}</p>}
+      {saving && <p className="mt-2 font-mono text-xs text-sky-300 day:text-sky-800">Guardando tu valoración…</p>}
+    </div>
+  )
+}
 
 function WebIcon() {
   return (
@@ -59,7 +188,7 @@ function FilterSelect({ id, label, value, onChange, options }) {
   )
 }
 
-function ProjectCard({ project }) {
+function ProjectCard({ project, rating, ratingsLoading, user, savingRating, ratingError, onRate, onRequestLogin }) {
   const dialog = useRef(null)
   const image = images[`../assets/${project.image}`]
   const { text: preview, truncated } = getProjectPreview(project.description)
@@ -67,8 +196,8 @@ function ProjectCard({ project }) {
   const hasDownload = project.hasDownload
   const storeApp = storeApps.find((app) => app.id === project.id)
   return (
-    <article>
-      <button type="button" aria-haspopup="dialog" aria-label={`Ver ficha de ${project.title}`} onClick={() => dialog.current.showModal()} className="theme-card group flex h-full w-full cursor-pointer flex-col items-stretch border border-[#273a58] bg-[#080f20] text-left transition-colors hover:border-[#287ec0] hover:bg-[#0b2a4d] focus-visible:outline-cyan-300">
+    <article className="flex h-full min-w-0 flex-col">
+      <button type="button" aria-haspopup="dialog" aria-label={`Ver ficha de ${project.title}`} onClick={() => dialog.current.showModal()} className="theme-card group flex w-full flex-1 cursor-pointer flex-col items-stretch border border-[#273a58] bg-[#080f20] text-left transition-colors hover:border-[#287ec0] hover:bg-[#0b2a4d] focus-visible:outline-cyan-300">
         <span className="relative flex aspect-[25/12] w-full shrink-0 items-center justify-center overflow-hidden bg-[#07152e]">
           {image ? (
             <img src={image} alt={project.alt} className="absolute inset-0 block h-full w-full object-cover object-center" />
@@ -92,6 +221,16 @@ function ProjectCard({ project }) {
           {truncated && <span className="theme-card-more mt-4 block font-mono text-sky-300">Ver más...</span>}
         </span>
       </button>
+      <CardRatingBar
+        project={project}
+        rating={rating}
+        loading={ratingsLoading}
+        user={user}
+        saving={savingRating === project.id}
+        error={ratingError}
+        onRate={onRate}
+        onRequestLogin={onRequestLogin}
+      />
       <dialog ref={dialog} aria-labelledby={`${project.id}-title`} className="theme-dialog fixed inset-0 m-auto max-h-[90dvh] w-[min(92vw,40rem)] overflow-y-auto border border-sky-500 bg-[#081526] p-5 text-slate-100 backdrop:bg-black/80 day:bg-[#dff5e3]! sm:p-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {codeAction.href ? (
@@ -152,6 +291,16 @@ function ProjectCard({ project }) {
             </ul>
           </section>
         )}
+        <RatingSection
+          project={project}
+          rating={rating}
+          loading={ratingsLoading}
+          user={user}
+          saving={savingRating === project.id}
+          error={ratingError}
+          onRate={onRate}
+          onRequestLogin={onRequestLogin}
+        />
       </dialog>
     </article>
   )
@@ -162,9 +311,64 @@ export default function Projects() {
   const [language, setLanguage] = useState('all')
   const [code, setCode] = useState('all')
   const [search, setSearch] = useState('')
+  const [projectRatings, setProjectRatings] = useState({})
+  const [ratingsLoading, setRatingsLoading] = useState(true)
+  const [savingRating, setSavingRating] = useState('')
+  const [ratingError, setRatingError] = useState('')
+  const [authOpen, setAuthOpen] = useState(false)
+  const { user } = useAuth()
   const languages = [...new Set(projects.flatMap((project) => project.languages ?? []))].sort((a, b) => a.localeCompare(b, 'es'))
   const visibleProjects = filterProjects(projects, activeFilter, { language, code, search })
   const hasVisibleProjects = visibleProjects.length > 0
+
+  useEffect(() => {
+    let active = true
+    fetch(apiUrl('/api/projects/ratings'), { credentials: 'include' })
+      .then((response) => {
+        if (!response.ok) throw new Error('ratings_unavailable')
+        return response.json()
+      })
+      .then((data) => {
+        if (active) {
+          setProjectRatings(data.ratings ?? {})
+          setRatingError('')
+        }
+      })
+      .catch(() => {
+        if (active) setRatingError('No se pudieron cargar las valoraciones.')
+      })
+      .finally(() => {
+        if (active) setRatingsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [user?.id])
+
+  const handleRate = async (projectKey, score) => {
+    setSavingRating(projectKey)
+    setRatingError('')
+    try {
+      const response = await fetch(apiUrl(`/api/projects/${encodeURIComponent(projectKey)}/rating`), {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating: score }),
+      })
+      if (!response.ok) throw new Error(response.status === 401 ? 'login_required' : 'rating_failed')
+      const data = await response.json()
+      setProjectRatings((current) => ({
+        ...current,
+        [projectKey]: { average: data.average, count: data.count, myRating: data.rating },
+      }))
+    } catch (error) {
+      setRatingError(error.message === 'login_required'
+        ? 'Tu sesión ha caducado. Inicia sesión para valorar.'
+        : 'No se pudo guardar la valoración. Inténtalo de nuevo.')
+    } finally {
+      setSavingRating('')
+    }
+  }
 
   return (
     <main className="theme-page mx-auto w-full max-w-6xl px-3 py-12 sm:px-10">
@@ -217,6 +421,13 @@ export default function Projects() {
             <ProjectCard
               key={project.id}
               project={project}
+              rating={projectRatings[project.id]}
+              ratingsLoading={ratingsLoading}
+              user={user}
+              savingRating={savingRating}
+              ratingError={ratingError}
+              onRate={handleRate}
+              onRequestLogin={() => setAuthOpen(true)}
             />
           ))}
         </div>
@@ -226,6 +437,7 @@ export default function Projects() {
           </div>
         )}
       </div>
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </main>
   )
 }

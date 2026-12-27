@@ -14,6 +14,7 @@ from extensions import db
 if TYPE_CHECKING:
     from .comment import Comment
     from .like import Like
+    from .project_rating import ProjectRating
 
 
 class User(db.Model):
@@ -37,6 +38,9 @@ class User(db.Model):
         back_populates="user", cascade="all, delete-orphan"
     )
     comments: Mapped[list[Comment]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    project_ratings: Mapped[list[ProjectRating]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
 

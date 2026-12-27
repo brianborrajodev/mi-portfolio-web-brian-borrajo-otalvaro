@@ -53,11 +53,12 @@ export default function AuthProvider({ children }) {
   }, [])
 
   const logout = useCallback(async () => {
-    try {
-      await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' })
-    } finally {
-      setUser(null)
-    }
+    const response = await fetch(apiUrl('/api/auth/logout'), {
+      method: 'POST',
+      credentials: 'include',
+    })
+    if (!response.ok) throw new Error('No se pudo cerrar la sesión en el servidor.')
+    setUser(null)
   }, [])
 
   return (

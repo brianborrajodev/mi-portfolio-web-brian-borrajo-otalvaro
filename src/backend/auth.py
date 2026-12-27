@@ -194,7 +194,11 @@ def oauth_login(provider: str):
         "state": state,
     }
     if provider == "github":
-        params.update({"scope": "read:user user:email", "allow_signup": "true"})
+        params.update({
+            "scope": "read:user user:email",
+            "allow_signup": "true",
+            "prompt": "select_account",
+        })
         authorize_url = f"{GITHUB_AUTHORIZE_URL}?{urllib.parse.urlencode(params)}"
     else:
         params.update({"response_type": "code", "scope": "openid profile email"})
