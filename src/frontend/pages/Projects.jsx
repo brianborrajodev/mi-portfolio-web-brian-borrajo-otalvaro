@@ -13,7 +13,7 @@ const filters = [
   { id: 'desktop', label: 'Escritorio', icon: 'desktop' },
   { id: 'mobile', label: 'Móvil', icon: 'mobile' },
 ]
-const images = import.meta.glob('../assets/proyecto-*.{jpeg,jpg,png,webp}', { eager: true, import: 'default' })
+const images = import.meta.glob('../assets/projects/proyecto-*.{jpeg,jpg,png,webp}', { eager: true, import: 'default' })
 
 function apiUrl(path) {
   return `${import.meta.env?.VITE_API_URL}${path}`
@@ -191,7 +191,7 @@ function FilterSelect({ id, label, value, onChange, options }) {
 
 function ProjectCard({ project, rating, ratingsLoading, user, savingRating, ratingError, onRate, onRequestLogin }) {
   const dialog = useRef(null)
-  const image = images[`../assets/${project.image}`]
+  const image = images[`../assets/projects/${project.image}`]
   const { text: preview, truncated } = getProjectPreview(project.description)
   const codeAction = getProjectCodeAction(project)
   const hasDownload = project.hasDownload
