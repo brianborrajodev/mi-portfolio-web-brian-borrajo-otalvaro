@@ -42,13 +42,14 @@ export default function AuthProvider({ children }) {
     return nextUser
   }, [])
 
-  const startOAuth = useCallback((provider, mode = 'login') => {
+  const startOAuth = useCallback((provider, mode = 'login', turnstileTicket = '') => {
     const currentUrl = new URL(window.location.href)
     currentUrl.searchParams.delete('auth')
     currentUrl.searchParams.delete('auth_error')
     currentUrl.searchParams.delete('mode')
     const next = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`
     const params = new URLSearchParams({ mode, next })
+    if (turnstileTicket) params.set('turnstile_ticket', turnstileTicket)
     window.location.assign(apiUrl(`/auth/${provider}/login?${params}`))
   }, [])
 

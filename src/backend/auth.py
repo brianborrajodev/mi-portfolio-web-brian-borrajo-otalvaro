@@ -185,7 +185,9 @@ def oauth_login(provider: str):
         return jsonify(error="provider_not_supported"), 404
 
     verified_at = session.pop("turnstile_verified_at", None)
-    if not isinstance(verified_at, (int, float)) or time.time() - verified_at > TURNSTILE_SESSION_TTL:
+    session_ok = isinstance(verified_at, (int, float)) and time.time() - verified_at <= TURNSTILE_SESSION_TTL
+    ticket_ok = _turnstile_ticket_valid(request.args.get("turnstile_ticket"))
+    if not session_ok and not ticket_ok:
         return _error_redirect("turnstile_required")
 
     mode = request.args.get("mode")
@@ -222,10 +224,30 @@ def oauth_login(provider: str):
     return _no_store(redirect(authorize_url))
 
 
+def _turnstile_ticket() -> str:
+    """Genera un ticket firmado y breve para no depender de la cookie cross-site."""
+    from itsdangerous import URLSafeTimedSerializer
+
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="turnstile-oauth").dumps({"ok": True})
+
+
+def _turnstile_ticket_valid(ticket: str | None) -> bool:
+    if not ticket:
+        return False
+    from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+
+    serializer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="turnstile-oauth")
+    try:
+        data = serializer.loads(ticket, max_age=TURNSTILE_SESSION_TTL)
+    except (BadSignature, SignatureExpired):
+        return False
+    return isinstance(data, dict) and data.get("ok") is True
+
+
 @auth_bp.post("/api/auth/turnstile/verify")
 @limiter.limit("10 per minute")
 def verify_turnstile():
-    """Valida el token de Turnstile y habilita un único inicio OAuth breve."""
+    """Valida el token de Turnstile y habilita un ?nico inicio OAuth breve."""
     secret = os.environ.get("TURNSTILE_SECRET_KEY")
     if not secret:
         return jsonify(error="turnstile_not_configured"), 503
@@ -249,7 +271,7 @@ def verify_turnstile():
         return jsonify(error="turnstile_invalid"), 400
 
     session["turnstile_verified_at"] = time.time()
-    return jsonify(verified=True)
+    return jsonify(verified=True, ticket=_turnstile_ticket())
 
 
 @auth_bp.get("/auth/<provider>/callback")
