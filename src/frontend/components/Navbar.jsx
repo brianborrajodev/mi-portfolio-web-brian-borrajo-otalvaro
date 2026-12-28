@@ -47,12 +47,15 @@ function ProviderIcon({ provider }) {
   )
 }
 
-function getProviderDetail(user) {
-  if (user.provider === 'github') return user.provider_username ? `@${user.provider_username}` : ''
-  if (user.provider === 'linkedin' && user.display_name) {
-    return user.display_name.trim().split(/\s+/).filter(Boolean).map((part) => `${part[0].toLocaleUpperCase('es')}.`).join('')
-  }
-  return ''
+function getLinkedInAbbreviation(name) {
+  if (!name) return ''
+  return name.trim().split(/\s+/).filter(Boolean).map((part) => `${part[0].toLocaleUpperCase('es')}.`).join('')
+}
+
+function getUserMenuLabel(user) {
+  if (user.provider === 'github') return user.provider_username ? `@${user.provider_username}` : (user.display_name || 'MI CUENTA')
+  if (user.provider === 'linkedin') return getLinkedInAbbreviation(user.display_name) || user.display_name || 'MI CUENTA'
+  return user.display_name || 'MI CUENTA'
 }
 
 const arcadeButtonBorder = 'border-2 border-[#65c5ff] hover:border-[#9be0ff] day:border-[#1e4973]'
@@ -174,10 +177,7 @@ function Navbar() {
                 >
                   <div className="flex min-w-0 items-center gap-2 border-b border-[#287ec0] px-3 py-2 day:border-[#a8bfd5]">
                     <ProviderIcon provider={user.provider} />
-                    <div className="min-w-0">
-                      <p className="truncate font-arcade text-[8px] text-[#9be0ff] day:text-[#123a5a]">{user.display_name || 'MI CUENTA'}</p>
-                      {getProviderDetail(user) && <p className="mt-1 truncate font-mono text-[9px] text-slate-300 day:text-slate-600">{getProviderDetail(user)}</p>}
-                    </div>
+                    <p className="min-w-0 truncate font-arcade text-[8px] leading-none text-[#9be0ff] day:text-[#123a5a]">{getUserMenuLabel(user)}</p>
                   </div>
                   <button
                     type="button"
