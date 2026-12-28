@@ -135,8 +135,9 @@ export default function AuthModal({ open, onClose }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: turnstileToken }),
       })
+      const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error('verification_failed')
-      startOAuth(provider, 'login')
+      startOAuth(provider, 'login', data.ticket)
     } catch {
       setTurnstileError('No se pudo verificar Turnstile. Vuelve a completar la verificación.')
       setTurnstileToken('')
